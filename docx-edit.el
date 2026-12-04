@@ -233,12 +233,14 @@ START and END must lie inside one editable text node of PART in SESSION."
       (with-current-buffer buffer
         (let ((docx-edit--inhibit t)
               (inhibit-read-only t)
-              (inhibit-modification-hooks t))
+              (inhibit-modification-hooks t)
+              (saved-point (point)))
           (erase-buffer)
           (insert (docx-projection-text projection))
           (setf (docx-projection-buffer projection) (current-buffer))
           (docx-edit--reflow projection)
-          (set-buffer-modified-p nil))))
+          (set-buffer-modified-p nil)
+          (goto-char (min saved-point (point-max))))))
     projection))
 
 (defun docx-edit-apply-operation (session part start end replacement)

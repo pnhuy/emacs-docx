@@ -191,7 +191,10 @@ Return the session buffer."
   (require 'docx-project)
   (require 'docx-save)
   (require 'docx-validate)
-  (docx-mode--open-session (expand-file-name file) read-only))
+  (let ((buffer (docx-mode--open-session (expand-file-name file) read-only)))
+    (when (called-interactively-p 'interactive)
+      (pop-to-buffer buffer))
+    buffer))
 
 ;;;###autoload
 (defun docx-save ()

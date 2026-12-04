@@ -5,6 +5,7 @@
 ;;; Code:
 
 (require 'ert)
+(require 'cl-lib)
 (require 'docx)
 (require 'docx-mode)
 (require 'docx-test-helper)
@@ -26,6 +27,23 @@
         (should-not buffer-read-only)
         (let ((newline (1+ (string-match "\n" (buffer-string)))))
           (should (eq (get-text-property newline 'read-only) t)))
+        (kill-buffer buffer)))))
+
+(ert-deftest docx-mode-test-typing-self-inserts ()
+  "Letter keys insert text rather than being suppressed."
+  (docx-test-with-temp-dir dir
+    (let ((file (expand-file-name "doc.docx" dir))
+          (buffer nil))
+      (docx-test-write (docx-test-build-docx) file)
+      (setq buffer (docx-open file))
+      (with-current-buffer buffer
+        (should (eq (key-binding "a") 'self-insert-command))
+        (should (eq (key-binding "q") 'self-insert-command))
+        (should (eq (key-binding (kbd "C-c C-s")) 'docx-save))
+        (should (eq (key-binding (kbd "C-x C-s")) 'docx-save))
+        (goto-char (point-max))
+        (insert "!")
+        (should (equal (buffer-string) "Hello!"))
         (kill-buffer buffer)))))
 
 (ert-deftest docx-mode-test-protected-face-and-help ()
@@ -73,3 +91,38 @@
 
 (provide 'docx-mode-test)
 ;;; docx-mode-test.el ends here
+
+(ert-deftest docx-mode-test-open-displays-buffer ()
+  "Interactive `docx-open' displays the session buffer."
+  (docx-test-with-temp-dir dir
+    (let ((file (expand-file-name "doc.docx" dir))
+          (displayed nil))
+      (docx-test-write (docx-test-build-docx) file)
+      (cl-letf (((symbol-function 'read-file-name)
+                 (lambda (&rest _) file))
+                ((symbol-function 'called-interactively-p)
+                 (lambda (&rest _) t))
+                ((symbol-function 'pop-to-buffer)
+                 (lambda (buffer &rest _) (setq displayed buffer))))
+        (call-interactively #'docx-open))
+      (should (buffer-live-p displayed))
+      (with-current-buffer displayed
+        (should (eq major-mode 'docx-mode))
+        (should (equal (buffer-string) "Hello"))
+        (kill-buffer displayed)))))
+
+(ert-deftest docx-mode-test-save-preserves-point ()
+  "Saving keeps the cursor where it was."
+  (docx-test-with-temp-dir dir
+    (let ((file (expand-file-name "doc.docx" dir))
+          (buffer nil))
+      (docx-test-write (docx-test-build-docx) file)
+      (setq buffer (docx-open file))
+      (with-current-buffer buffer
+        (goto-char (+ (point-min) 2))
+        (insert "!")
+        (let ((expected (point)))
+          (docx-save)
+          (should (= (point) expected))
+          (should (equal (buffer-string) "He!llo"))))
+      (kill-buffer buffer))))

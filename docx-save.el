@@ -343,7 +343,9 @@ offer reload, save-as, or explicit overwrite."
     (nreverse result)))
 
 (defun docx-recover (workspace)
-  "Recover a session from WORKSPACE and return its buffer."
+  "Recover a session from WORKSPACE and return its buffer.
+Interactively, display the recovered buffer."
+  (interactive "DWorkspace: ")
   (let ((manifest (docx-save--read-manifest workspace)))
     (unless manifest
       (signal 'docx-unsupported-document
@@ -359,6 +361,8 @@ offer reload, save-as, or explicit overwrite."
            (docx-save--unhex (plist-get operation :replacement))))
         (require 'docx-mode)
         (docx-mode--render docx--session))
+      (when (called-interactively-p 'interactive)
+        (pop-to-buffer buffer))
       buffer)))
 
 (defun docx-discard-recovery (workspace)

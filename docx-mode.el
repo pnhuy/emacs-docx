@@ -21,7 +21,8 @@
 
 (defvar docx-mode-map
   (let ((map (make-sparse-keymap)))
-    (set-keymap-parent map special-mode-map)
+    (set-keymap-parent map text-mode-map)
+    (define-key map (kbd "C-x C-s") #'docx-save)
     (define-key map (kbd "C-c C-s") #'docx-save)
     (define-key map (kbd "C-c C-w") #'docx-save-as)
     (define-key map (kbd "C-c C-r") #'docx-revert)
@@ -31,7 +32,7 @@
     map)
   "Keymap for `docx-mode'.")
 
-(define-derived-mode docx-mode special-mode "DOCX"
+(define-derived-mode docx-mode text-mode "DOCX"
   "Major mode for lossless DOCX editing.
 \\{docx-mode-map}"
   (setq-local buffer-read-only nil)
@@ -90,7 +91,8 @@
   (let ((projection (docx-session-projection session))
         (inhibit-read-only t)
         (inhibit-modification-hooks t)
-        (docx-edit--inhibit t))
+        (docx-edit--inhibit t)
+        (saved-point (point)))
     (erase-buffer)
     (if (null projection)
         (docx-mode--render-blocked session)
@@ -101,7 +103,8 @@
       (docx-mode--apply-properties session)
       (set-buffer-modified-p nil)
       (unless (docx-session-read-only session)
-        (docx-edit-attach session)))))
+        (docx-edit-attach session)))
+    (goto-char (min saved-point (point-max)))))
 
 ;;; Inventory
 
