@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Emacs ${{ matrix.emacs }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        emacs: ["29.1", "30.2", "release"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jcs090218/setup-emacs@master
+        with:
+          version: ${{ matrix.emacs }}
+      - name: Compile
+        run: make compile
+      - name: Test
+        run: make test
+      - name: Lint
+        run: make lint
+        continue-on-error: true
+
+  benchmark:
+    name: Benchmark (non-gating)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jcs090218/setup-emacs@master
+        with:
+          version: release
+      - name: Benchmark
+        run: make bench

@@ -1,0 +1,13 @@
+# Emacs byte-code
+*.elc
+
+# Generated test fixtures
+test/fixtures/*.docx
+test/fixtures/generated/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*~
